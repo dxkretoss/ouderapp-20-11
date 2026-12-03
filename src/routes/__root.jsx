@@ -14,6 +14,8 @@ import { useAuth } from "@/lib/auth-store";
 import { useStart } from "@/lib/start-store";
 import { laadRol, useRol } from "@/lib/kring-store";
 import { AppLaden, Laadbalk } from "@/components/Laden";
+import { laadBilling, moetKiezen, resetBilling, useBilling } from "@/lib/billing-store";
+import { bijTerugkeer } from "@/lib/terugkeer";
 function NotFoundComponent() {
     const { t } = useTranslation();
     return (<div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -108,6 +110,18 @@ function RootComponent() {
     // Sessie wordt gecontroleerd, of het gezin van dit account is nog nooit opgehaald: even laden.
     const laden = !openbaar && (auth.status === "laden" || (auth.status === "aan" && st.geladenVoor !== auth.gebruiker?.id));
     const sessie = auth.status === "aan" ? "eigen" : "uit";
+    // Abonnement: de server rekent uit wat deze gebruiker mag. Zolang `enforce` uit staat (standaard) verandert er niets.
+    const bill = useBilling();
+    const gebruikerId = auth.gebruiker?.id;
+    useEffect(() => {
+        if (auth.status === "aan" && gebruikerId) {
+            laadBilling(gebruikerId);
+            return bijTerugkeer("billing", () => laadBilling(gebruikerId), { minMs: 5 * 60_000 });
+        }
+        if (auth.status === "uit")
+            resetBilling();
+    }, [auth.status, gebruikerId]);
+    const billingLaden = !openbaar && auth.status === "aan" && bill.voor !== gebruikerId;
     // Alleen kringlid (geen eigen kinderen, geen gekoppelde ouder, wel kringtoegang): alleen de kringweergave.
     // De server beslist (manage-caregivers "role"); tot dat bekend is, geen ouder-app tonen.
     const rol = useRol();
@@ -119,6 +133,12 @@ function RootComponent() {
     const rolLaden = misschienVerzorger && !rolBekend;
     const verzorgerPad = pad === "/verzorger" || pad.startsWith("/verzorger/");
     const naarVerzorger = alleenVerzorger && !verzorgerPad;
+    // Zonder lopend abonnement (en met enforce aan) eerst een plan kiezen; kringleden (verzorgers) betalen niet.
+    const inLijst = (lijst) => lijst.some((p) => pad === p || pad.startsWith(p + "/"));
+    const vrijePaden = ["/abonnement", "/exporteren", "/juridisch", "/uitnodiging"];
+    const basis = !openbaar && !naarVerzorger && !alleenVerzorger && !rolLaden && !billingLaden && auth.status === "aan";
+    const naarAbonnement = basis && moetKiezen(bill, gebruikerId) && !inLijst(vrijePaden);
+    // Overgeslagen of Solo: de hele app is te bekijken; wijzigen vraagt een plan (de server weigert met een duidelijke melding).
     useEffect(() => {
         if (naarWachtwoord)
             router.navigate({ to: "/verifieren", replace: true });
@@ -126,9 +146,11 @@ function RootComponent() {
             router.navigate({ to: "/welkom", replace: true });
         else if (naarVerzorger)
             router.navigate({ to: "/verzorger", replace: true });
+        else if (naarAbonnement)
+            router.navigate({ to: "/abonnement", replace: true });
         else if (isNietInDezeFase(pad))
             router.navigate({ to: "/", replace: true });
-    }, [naarWachtwoord, naarWelkom, naarVerzorger, pad, router]);
+    }, [naarWachtwoord, naarWelkom, naarVerzorger, naarAbonnement, pad, router]);
     const { i18n: taal } = useTranslation();
     // Andere taal: paginatitels opnieuw opbouwen; de key hieronder laat alle schermen opnieuw renderen,
     // zodat ook vertaalde labels uit src/lib (getters met i18n.t) de nieuwe taal tonen.
@@ -167,7 +189,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Fragment key={taal.resolvedLanguage}>
         <Laadbalk />
-        {naarWachtwoord || naarWelkom || laden || naarVerzorger || (rolLaden && !verzorgerPad) ? <AppLaden /> : <Outlet />}
+        {naarWachtwoord || naarWelkom || laden || billingLaden || naarAbonnement || naarVerzorger || (rolLaden && !verzorgerPad) ? <AppLaden /> : <Outlet />}
         {sessie === "uit" ? null : <AppSlot />}
         {sessie === "uit" || alleenVerzorger ? null : <SpoedScherm />}
       </Fragment>

@@ -131,7 +131,7 @@ export function kindVanServer(c, i = 0) {
         samen: !!c.samen, andereOuder: c.andere_ouder ? { id: c.andere_ouder.id, naam: c.andere_ouder.name ?? "", beeld: c.andere_ouder.avatar ?? null } : null,
         /** De vaste verdeling van dit kind (per kind op de server) en of de andere ouder die bevestigde. */
         regeling: cs ? regelingVanServer([c], mijnId) : null,
-        regelingStatus: cs && !cs.later ? { status: cs.bevestiging?.status ?? null, doorMij: !!cs.ikId && cs.ikId === mijnId, opmerking: cs.bevestiging?.opmerking ?? "" } : null,
+        regelingStatus: cs && !cs.later ? { status: cs.bevestiging?.status ?? null, doorMij: !!cs.ikId && cs.ikId === mijnId, opmerking: cs.bevestiging?.opmerking ?? "", verwijdering: cs.verwijdering?.status === "open" ? { doorMij: cs.verwijdering.door === mijnId } : null } : null,
         toegang: c.my_access ?? null, verborgen: c.hidden_sections ?? [],
     };
 }
@@ -146,7 +146,7 @@ export function regelingVanServer(kinderen, mijnId) {
         return null;
     if (cs.later)
         return "later";
-    const { ikId, bevestiging: _b, opgeslagen: _o, ...r } = cs;
+    const { ikId, bevestiging: _b, opgeslagen: _o, verwijdering: _v, ...r } = cs;
     const omdraaien = ikId && mijnId && ikId !== mijnId && Array.isArray(r.dagen);
     return { ...r, patroon: r.patroon ?? r.patroonId, ...(omdraaien ? { dagen: r.dagen.map((d) => (d === "ik" ? "ander" : d === "ander" ? "ik" : d)) } : {}) };
 }
@@ -268,7 +268,8 @@ export const start = {
         try {
             const r = await api("manage-children", "list");
             const lijst = r.children ?? [];
-            const regeling = regelingVanServer(lijst, authState().gebruiker?.id) ?? state.regeling;
+            // De server is de waarheid: geen regeling meer op de server = geen regeling (ook na verwijderen).
+            const regeling = lijst.length ? regelingVanServer(lijst, authState().gebruiker?.id) : state.regeling;
             zet({ kinderen: lijst.map(kindVanServer), regeling, gezag: gezagVanServer(lijst, authState().gebruiker) });
         }
         catch (e) {
@@ -343,6 +344,48 @@ export const start = {
             await api("manage-children", "save-schedule", { schedule: regelingNaarServer(r), ...(kindId ? { child_id: kindId } : {}) });
             await start.herlaadKinderen();
         });
+    },
+    /**
+     * Vaste verdeling weghalen. Alleen (geen andere ouder): meteen weg. Met een gekoppelde andere ouder wordt
+     * eerst om bevestiging gevraagd; de verdeling blijft staan tot die akkoord geeft. Geeft "removed" | "asked" | null.
+     */
+    verwijderRegeling: async (kindId) => {
+        try {
+            const r = await api("manage-children", "clear-schedule", kindId ? { child_id: kindId } : {});
+            // Meteen weg uit het scherm; daarna de echte stand van de server.
+            if (!r.asked)
+                zet({ ...(kindId ? {} : { regeling: null }), kinderen: state.kinderen.map((k) => (!kindId || k.id === kindId ? { ...k, regeling: null, regelingStatus: null } : k)) });
+            await start.herlaadKinderen();
+            return r.asked ? "asked" : "removed";
+        }
+        catch (e) {
+            meldFout(e);
+            return null;
+        }
+    },
+    /** De andere ouder over een verzoek om de verdeling te verwijderen: akkoord (true) of behouden (false). */
+    beantwoordVerwijdering: async (kindId, akkoord) => {
+        try {
+            await api("manage-children", "respond-clear-schedule", { child_id: kindId, akkoord });
+            await start.herlaadKinderen();
+            return true;
+        }
+        catch (e) {
+            meldFout(e);
+            return false;
+        }
+    },
+    /** Het eigen verzoek om te verwijderen intrekken. */
+    trekVerwijderingIn: async (kindId) => {
+        try {
+            await api("manage-children", "withdraw-clear-schedule", { child_id: kindId });
+            await start.herlaadKinderen();
+            return true;
+        }
+        catch (e) {
+            meldFout(e);
+            return false;
+        }
     },
     /** De andere ouder over de vaste verdeling van een kind: klopt (true) of klopt niet (false, met opmerking). */
     bevestigRegeling: async (kindId, klopt, opmerking = "") => {

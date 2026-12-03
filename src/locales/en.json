@@ -2072,6 +2072,141 @@
         "tip": "Tip: export your file first if you want to keep anything.",
         "exporteren": "Export file first",
         "aanvragen": "Request deletion"
+      },
+      "billing": {
+        "laden": "Checking your subscription…",
+        "titelKies": "Choose your plan",
+        "introKies": "The first {{dagen}} days are free, with everything included. Cancel within that time and you pay nothing.",
+        "introTerug": "With a subscription you can use the app again.",
+        "geenOuder": "Is your family already covered? Then you don't need to choose: the other parent can pay for the Family plan.",
+        "interval": {
+          "month": "Monthly",
+          "year": "Yearly"
+        },
+        "plan": {
+          "family": {
+            "naam": "Family",
+            "tekst": "One parent pays. The other parent and the circle use the app for free."
+          },
+          "solo": {
+            "naam": "Solo",
+            "tekst": "For a parent using the app alone. Shared messages, agreements and proposals need Family."
+          }
+        },
+        "prijsMaand": "{{prijs}} per month",
+        "prijsJaar": "{{prijs}} per year ({{maand}} per month)",
+        "voordeligst": "Best value",
+        "start": "Start {{dagen}} days free",
+        "doorgaan": "Continue to payment",
+        "bezig": "One moment…",
+        "daarna": "Then {{prijs}} per {{periode}}. Cancel any time.",
+        "periode": {
+          "month": "month",
+          "year": "year"
+        },
+        "belasting": "Tax (VAT) is shown separately at checkout when it applies.",
+        "fout": "Checkout could not start. Please try again shortly.",
+        "bevestigen": {
+          "titel": "Confirming your payment…",
+          "tekst": "This usually takes a few seconds.",
+          "mislukt": "This is taking longer than expected. Nothing is lost: refresh the page in a minute.",
+          "nietSluiten": "Please keep this page open."
+        },
+        "geannuleerd": "You did not finish checkout. Nothing was charged.",
+        "status": {
+          "trialing": "Free trial",
+          "active": "Active",
+          "cancelled_in_period": "Cancelled",
+          "read_only": "Read-only"
+        },
+        "trialTot": "Free until {{datum}}. After that the subscription is charged automatically.",
+        "verlengt": "Renews on {{datum}}.",
+        "eindigt": "Ends on {{datum}}. You can use everything until then.",
+        "gedekt": "Your family is covered by a Family plan. You don't need to do anything.",
+        "beheren": "Manage or cancel",
+        "beherenUitleg": "You go to a secure page to switch plan, change your payment method or cancel. When you upgrade you only pay the difference.",
+        "readOnlyEnded": "Your subscription has ended. You can read and download your data until {{datum}}. Adding is not possible and Co is off.",
+        "readOnlySolo": "Your family uses a Solo plan. You can sign in and see the activity, but not change anything. Get your own plan, or ask the paying parent to switch to Family.",
+        "gesloten": "The read-only period is over. Get a plan to start again, or download your data first.",
+        "overnemen": {
+          "titel": "Take over the subscription",
+          "tekst": "The paying parent has cancelled. Your family keeps access until {{datum}}. Take over the subscription to continue without a break."
+        },
+        "voorwaarden": "Terms",
+        "exporteren": "Export my data",
+        "banner": {
+          "trial_one": "Free trial: {{count}} day left",
+          "trial_other": "Free trial: {{count}} days left",
+          "cancel_scheduled": "Your subscription ends on {{datum}}.",
+          "partner_cancelled": "The paying parent has cancelled. You have access until {{datum}}. Take over the subscription to continue.",
+          "solo_coparent": "You can only read: your family uses a Solo plan.",
+          "read_only": "Read-only until {{datum}}.",
+          "deletion_soon": "Your data will be deleted on {{datum}}. Get a plan or download it first.",
+          "payment_issue": "The last payment failed. Please check your payment method.",
+          "bekijk": "View",
+          "geen_plan": "Look around freely. You can add your child now; calendar, costs, messages and Co unlock with a plan.",
+          "geen_plan_titel": "Unlock the full app",
+          "kies": "Choose a plan"
+        },
+        "instellingen": {
+          "titel": "Subscription",
+          "uitleg": "Your plan, trial and payment"
+        },
+        "besparing": "Save {{procent}}%",
+        "perMaand": "/ month",
+        "perJaar": "/ year",
+        "maandelijks": "{{prijs}} per month, billed yearly",
+        "proefBadge": "{{dagen}} days free",
+        "veilig": "Secure payment with Stripe. Cancel any time.",
+        "features": {
+          "family": [
+            "Both parents on one subscription",
+            "Messages, agreements and proposals",
+            "Co, your AI helper, included",
+            "Circle members join for free"
+          ],
+          "solo": [
+            "Calendar, costs and child details",
+            "Co, your AI helper, included",
+            "Shared messages need Family"
+          ]
+        },
+        "overslaan": "Not now, only add my child",
+        "overslaanUitleg": "Without a plan you can only add your child. Calendar, costs, tasks, documents, inviting the other parent and Co unlock with a plan.",
+        "nodig": "Unlock the rest of the app",
+        "nodigTekst": "This part needs a plan. Without one you can only add your child.",
+        "gezinNodig": "Shared messages, agreements and proposals need the Family plan.",
+        "upgrade": "Upgrade to Family",
+        "upgradeUitleg": "You only pay the difference for the rest of this period.",
+        "terugNaarPlannen": "Back to plans",
+        "co": {
+          "titel": "Co is part of a plan",
+          "tekst": "Choose a plan to chat with Co, your AI helper for difficult moments and messages."
+        },
+        "beheer": {
+          "betaalmethode": "Payment method",
+          "geenKaart": "No card on file",
+          "kaartWijzigen": "Change card",
+          "kaartOpslaan": "Save card",
+          "kaartGewijzigd": "Your card was updated.",
+          "planWijzigen": "Change plan",
+          "verschil": "Upgrading: you only pay the difference for the rest of this period. During the free trial nothing is charged.",
+          "planGewijzigd": "Your plan was changed.",
+          "opzeggen": "Cancel subscription",
+          "zekerTitel": "Cancel your subscription?",
+          "zekerTekst": "You keep full access until {{datum}}. After that the app becomes read-only and nothing more is charged.",
+          "behouden": "Keep it",
+          "opzeggenBevestig": "Yes, cancel",
+          "opgezegd": "Cancelled. You keep access until {{datum}}.",
+          "loopt": "Your subscription ends on {{datum}}. You can change your mind until then.",
+          "hervatten": "Resume subscription",
+          "hervat": "Welcome back. Your subscription continues.",
+          "upgradeHint": "Use Change plan above to upgrade to Family.",
+          "planKort": "Switch between Family and Solo, monthly or yearly"
+        },
+        "jouwPlan": "Your plan",
+        "proefDagenOver_one": "{{count}} day of free trial left",
+        "proefDagenOver_other": "{{count}} days of free trial left"
       }
     },
     "taken": {
@@ -5991,7 +6126,12 @@
         "voorWie": "For which child",
         "andereBevestigt": "The other parent will be asked whether the schedule is correct.",
         "vastgezet": "This schedule is confirmed or waiting for the other parent's answer. Propose a change in the calendar.",
-        "uitlegSamen": "Set the schedule and handover time. The other parent will see this too. Does something change later? Then make a proposal."
+        "uitlegSamen": "Set the schedule and handover time. The other parent will see this too. Does something change later? Then make a proposal.",
+        "verwijderKnop": "Remove schedule",
+        "verwijderVraag": "Remove the fixed schedule? You can set a new one any time.",
+        "verwijderVraagSamen": "The other parent has to confirm before the schedule is removed. Send the request?",
+        "verwijderVraagKnopSamen": "Ask to remove",
+        "verwijderWacht": "Waiting for the other parent to confirm the removal."
       },
       "profielOpenen": "Open {{naam}}'s profile",
       "weeklijn": "This week's line according to your schedule",
@@ -6059,7 +6199,13 @@
         "kloptNiet": "Not right",
         "klopt": "Correct",
         "kloptNietTitel": "The other parent says the schedule for {{naam}} is not right",
-        "aanpassen": "Adjust schedule"
+        "aanpassen": "Adjust schedule",
+        "wegTitel": "Remove the schedule for {{naam}}?",
+        "wegUitleg": "The other parent wants to remove the fixed schedule. It stays until you agree.",
+        "wegBehouden": "Keep it",
+        "wegAkkoord": "Agree, remove",
+        "wegWacht": "Waiting for the other parent to agree to remove the schedule for {{naam}}.",
+        "wegIntrekken": "Withdraw request"
       }
     },
     "IkBenLater": {
@@ -11201,7 +11347,10 @@
         "NOT_CONFIGURED": "The app isn't connected to the server yet.",
         "GONE": "This feature no longer exists. Please refresh the app.",
         "MIXED_CHILDREN": "You share these children with different parents. Create it separately per child or per other parent.",
-        "NOT_OPEN": "This request is no longer open."
+        "NOT_OPEN": "This request is no longer open.",
+        "SUBSCRIPTION_REQUIRED": "Choose a plan first to do this. Without a plan you can only add a child.",
+        "READ_ONLY": "Your account is read-only. Choose a plan to make changes again.",
+        "FAMILY_PLAN_REQUIRED": "Shared messages, agreements and proposals need the Family plan."
       }
     },
     "overdrachtStore": {
@@ -11614,6 +11763,18 @@
       "uitnodigingGeaccepteerd": {
         "titel": "Invitation accepted",
         "uitleg": "{{naam}} accepted your invitation. You are now connected."
+      },
+      "regelingVerwijderen": {
+        "titel": "Remove the fixed schedule?",
+        "uitleg": "The other parent wants to remove the fixed schedule for {{kind}}. It stays until you agree."
+      },
+      "regelingVerwijderd": {
+        "titel": "Fixed schedule removed",
+        "uitleg": "The other parent agreed: the fixed schedule for {{kind}} was removed."
+      },
+      "regelingBehouden": {
+        "titel": "Fixed schedule kept",
+        "uitleg": "The other parent wants to keep the fixed schedule for {{kind}}."
       }
     }
   },

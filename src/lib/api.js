@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import i18n from "@/i18n";
 import { supabase } from "@/lib/supabase";
 /**
@@ -10,7 +11,7 @@ import { supabase } from "@/lib/supabase";
  */
 export const TOKEN_SLEUTEL = "onzeapp-sessie-token";
 /** Codes waarvoor een vertaling bestaat; al het andere toont de algemene fout. */
-export const FOUT_CODES = ["VALIDATION", "WEAK_PASSWORD", "EMAIL_TAKEN", "INVALID_CREDENTIALS", "ACCOUNT_DISABLED", "NOT_VERIFIED", "CODE_INVALID", "CODE_EXPIRED", "TOO_MANY_ATTEMPTS", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "INVITE_EXPIRED", "INVITE_USED", "INVITE_CANCELLED", "INVITE_DECLINED", "INVITE_OWN", "INVITE_EMAIL_MISMATCH", "CHILD_LIMIT", "MIXED_CHILDREN", "NOT_OPEN", "RATE_LIMITED", "SERVER", "NETWORK", "NOT_CONFIGURED", "GONE"];
+export const FOUT_CODES = ["VALIDATION", "WEAK_PASSWORD", "EMAIL_TAKEN", "INVALID_CREDENTIALS", "ACCOUNT_DISABLED", "NOT_VERIFIED", "CODE_INVALID", "CODE_EXPIRED", "TOO_MANY_ATTEMPTS", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "INVITE_EXPIRED", "INVITE_USED", "INVITE_CANCELLED", "INVITE_DECLINED", "INVITE_OWN", "INVITE_EMAIL_MISMATCH", "CHILD_LIMIT", "MIXED_CHILDREN", "NOT_OPEN", "RATE_LIMITED", "SERVER", "NETWORK", "NOT_CONFIGURED", "GONE", "SUBSCRIPTION_REQUIRED", "READ_ONLY", "FAMILY_PLAN_REQUIRED"];
 export class ApiFout extends Error {
     constructor(code, bericht, status) {
         super(bericht || code);
@@ -106,7 +107,32 @@ export async function api(functie, actie, velden = {}, opties = {}) {
     if (data && data.success !== false && res.status < 400)
         return data;
     const code = data?.code || "SERVER";
+    onderdrukBillingMelding(code);
     if (code === "UNAUTHORIZED" && token)
         onbevoegdLuisteraars.forEach((f) => f());
     throw new ApiFout(code, data?.message, res?.status);
+}
+/**
+ * Abonnement-meldingen ("kies eerst een plan"): alleen tonen als de gebruiker er zelf om vroeg (een tik of toets in de
+ * laatste 3 s), en nooit dubbel. Achtergrond-laden bij openen of verversen blijft dus stil; één vaste toast-id voorkomt dubbele.
+ */
+const BILLING_CODES = ["SUBSCRIPTION_REQUIRED", "READ_ONLY", "FAMILY_PLAN_REQUIRED"];
+let laatsteGebaar = 0;
+let stilTot = 0;
+if (typeof window !== "undefined") {
+    for (const ev of ["pointerdown", "keydown", "touchstart"])
+        window.addEventListener(ev, () => { laatsteGebaar = Date.now(); }, { capture: true, passive: true });
+    const echt = toast.error.bind(toast);
+    toast.error = (bericht, opties) => {
+        const isBilling = typeof bericht === "string" && BILLING_CODES.some((c) => foutTekst(c) === bericht);
+        if (!isBilling)
+            return echt(bericht, opties);
+        if (Date.now() < stilTot)
+            return undefined;
+        return echt(bericht, { ...opties, id: "abonnement-nodig" });
+    };
+}
+export function onderdrukBillingMelding(code) {
+    if (BILLING_CODES.includes(code))
+        stilTot = Date.now() - laatsteGebaar > 3000 ? Date.now() + 2000 : 0;
 }

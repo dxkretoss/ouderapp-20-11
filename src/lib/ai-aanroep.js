@@ -13,7 +13,8 @@ export async function aiAanroep(functie, actie, velden, ns, sleutels) {
     }
     catch (e) {
         const code = e?.code;
-        const sleutel = code === "RATE_LIMITED" ? sleutels.druk
+        const sleutel = ["SUBSCRIPTION_REQUIRED", "READ_ONLY", "FAMILY_PLAN_REQUIRED"].includes(code) ? null
+            : code === "RATE_LIMITED" ? sleutels.druk
             : code === "NOT_CONFIGURED" ? sleutels.nietIngesteld
                 : code === "VALIDATION" && sleutels.onleesbaar ? sleutels.onleesbaar
                     : code === "UNAUTHORIZED" || code === "FORBIDDEN" || code === "NOT_FOUND" ? null

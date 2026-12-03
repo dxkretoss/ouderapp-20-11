@@ -111,7 +111,7 @@ function Instellingen() {
       </Groep>
 
       <Groep titel={t("routes.instellingen.groep.account")}>
-        {/* Abonnementen: Milestone 3 (zie lib/fase.js) */}
+        <Rij to="/abonnement" icoon="kosten" titel={t("routes.abonnement.billing.instellingen.titel")} uitleg={t("routes.abonnement.billing.instellingen.uitleg")}/>
         <Rij to="/privacy" icoon="oog" titel={t("routes.instellingen.wieZiet.titel")} uitleg={t("routes.instellingen.wieZiet.uitleg")}/>
         <Rij to="/exporteren" icoon="exporteren" titel={t("routes.instellingen.overzicht.titel")} uitleg={t("routes.instellingen.overzicht.uitleg")}/>
         <Rij to="/juridisch" icoon="juridisch" titel={t("routes.instellingen.voorwaarden.titel")} uitleg={t("routes.instellingen.voorwaarden.uitleg")}/>

@@ -7,7 +7,7 @@
 // - Only profiles with role 'superadmin', verified and not disabled can sign in; any other account gets the
 //   same INVALID_CREDENTIALS as a wrong password (no account enumeration).
 // - Login rate limits per e-mail (5 / 15 min) and per IP (10 / 15 min), on top of bcrypt.
-// - Sessions: 8 h absolute, 30 min idle, only the sha256 of the token is stored. Every request re-checks the
+// - Sessions: 8 h absolute, only the sha256 of the token is stored. Every request re-checks the
 //   admin's role, verification and disabled state, so demoting/disabling an admin ends its sessions at once.
 // - Optional hardening via secrets: ADMIN_IP_ALLOWLIST (comma-separated IPs) and ADMIN_ORIGINS (allowed
 //   browser origins of the admin panel).
@@ -19,10 +19,10 @@ import { check, err, HttpError, ok, serveActions } from "../_shared/respond.ts";
 import { hashPassword, verifyPassword } from "../_shared/password.ts";
 import { clientIp, countRateEvents, recordRateEvent } from "../_shared/codes.ts";
 import { revokeAllSessions } from "../_shared/session.ts";
+import { billingSettings, evaluateSubscription, getEntitlement } from "../_shared/entitlement.ts";
 import { normalizeEmail, optText, randomHex, requireUuid, sha256Hex } from "../_shared/util.ts";
 
 const SESSION_HOURS = 8;
-const IDLE_MINUTES = 30;
 const EMAIL_FAILS_PER_15_MIN = 5;
 const IP_FAILS_PER_15_MIN = 10;
 const MAX_PAGE_SIZE = 100;
@@ -68,7 +68,7 @@ async function audit(adminId: string | null, action: string, targetId: string | 
   if (error) console.error("[admin-api] audit failed:", error);
 }
 
-/** Valid admin session → the admin; otherwise 401. Also enforces idle timeout and re-checks the role. */
+/** Valid admin session → the admin; otherwise 401. Also re-checks the role. */
 async function requireAdmin(req: Request): Promise<Admin> {
   assertNetwork(req);
   const token = readAdminToken(req);
@@ -80,10 +80,6 @@ async function requireAdmin(req: Request): Promise<Admin> {
   ) as { id: string; admin_id: string; expires_at: string; revoked_at: string | null; last_seen_at: string } | null;
   const now = Date.now();
   if (!s || s.revoked_at || new Date(s.expires_at).getTime() <= now) throw err.unauthorized();
-  if (now - new Date(s.last_seen_at).getTime() > IDLE_MINUTES * 60_000) {
-    await db().from("admin_sessions").update({ revoked_at: new Date().toISOString() }).eq("id", s.id);
-    throw err.unauthorized("Session expired");
-  }
   const p = check(
     await db().from("profiles").select("id, email, name, role, is_verified, disabled_at").eq("id", s.admin_id).maybeSingle(),
     "load admin profile",
@@ -218,14 +214,13 @@ Deno.serve(serveActions("admin-api", {
     return ok({
       token,
       expires_in: SESSION_HOURS * 3600,
-      idle_timeout: IDLE_MINUTES * 60,
       admin: { id: p!.id, email: p!.email, name: p!.name },
     });
   },
 
   async me(req) {
     const a = await requireAdmin(req);
-    return ok({ admin: { id: a.id, email: a.email, name: a.name }, idle_timeout: IDLE_MINUTES * 60 });
+    return ok({ admin: { id: a.id, email: a.email, name: a.name }});
   },
 
   async logout(req) {
@@ -339,8 +334,18 @@ Deno.serve(serveActions("admin-api", {
       }
       for (const r of (check(us, "count sessions") ?? []) as Array<{ user_id: string }>) sessions.set(r.user_id, (sessions.get(r.user_id) ?? 0) + 1);
     }
+    // Current plan per user (own plan, or covered by the other parent's Family plan). A failure never breaks the list.
+    const planOf = new Map<string, Record<string, any> | null>();
+    for (let i = 0; i < ids.length; i += 5) {
+      await Promise.all(ids.slice(i, i + 5).map(async (uid) => {
+        try {
+          const e = await getEntitlement(uid);
+          planOf.set(uid, { state: e.state, plan: e.plan, is_payer: e.isPayer, covered_by_partner: e.state !== "none" && !e.isPayer, trial_ends_at: e.trialEndsAt, period_end: e.periodEnd, cancel_at_period_end: e.cancelAtPeriodEnd, read_only_reason: e.readOnlyReason });
+        } catch (e2) { console.error("[admin-api] plan of user failed:", e2); planOf.set(uid, null); }
+      }));
+    }
     return ok({
-      users: rows.map((r) => ({ ...r, children: kids.get(r.id) ?? 0, co_parents: links.get(r.id) ?? 0, active_sessions: sessions.get(r.id) ?? 0 })),
+      users: rows.map((r) => ({ ...r, children: kids.get(r.id) ?? 0, co_parents: links.get(r.id) ?? 0, active_sessions: sessions.get(r.id) ?? 0, subscription: planOf.get(r.id) ?? null })),
       total: res.count ?? 0,
       page,
       page_size: size,
@@ -405,7 +410,17 @@ Deno.serve(serveActions("admin-api", {
       active: !s.revoked_at && s.expires_at > now,
     }));
     await audit(a.id, "view_user", id, {}, a.ip);
+    let subscription: Record<string, any> | null = null;
+    try {
+      const [ent, subRows, evRows2] = await Promise.all([
+        getEntitlement(id),
+        db().from("subscriptions").select("id, plan, interval, status, trial_ends_at, current_period_end, cancel_at_period_end, ended_at, source, created_at").eq("payer_user_id", id).order("created_at", { ascending: false }),
+        db().from("subscription_events").select("event_type, plan, amount_cents, currency, created_at").eq("user_id", id).order("created_at", { ascending: false }).limit(20),
+      ]);
+      subscription = { entitlement: ent, subscriptions: check(subRows, "user subscriptions") ?? [], events: check(evRows2, "user subscription events") ?? [] };
+    } catch (e3) { console.error("[admin-api] user subscription failed:", e3); }
     return ok({
+      subscription,
       user,
       children: children.map((c) => ({ ...c, other_parents: (otherParents.get(c.id) ?? []).map((pid) => ({ id: pid, ...(peers.get(pid) ?? { name: "", email: "" }) })) })),
       connections: conns.map((c) => {
@@ -436,6 +451,86 @@ Deno.serve(serveActions("admin-api", {
         settlements: settlements.length,
       },
       activity: { events: auditCount, last_event_at: ((check(lastAudit, "last event") ?? []) as Array<{ created_at: string }>)[0]?.created_at ?? null },
+    });
+  },
+
+  /** Overview for the Subscriptions page: counts per state, monthly recurring revenue, renewals, cancellations, revenue per month. */
+  async "subscription-overview"(req) {
+    await requireAdmin(req);
+    const settings = await billingSettings();
+    const months = Number(settings.read_only_months) || 12;
+    const now = Date.now();
+    const [subsRes, plansRes, evRes] = await Promise.all([
+      db().from("subscriptions").select("*"),
+      db().from("subscription_plans").select("id, plan, interval, price_cents, currency, active, sort_order").order("sort_order"),
+      db().from("subscription_events").select("event_type, amount_cents, currency, created_at").gte("created_at", new Date(now - 366 * 86400000).toISOString()).order("created_at", { ascending: true }),
+    ]);
+    const subs = (check(subsRes, "subscriptions") ?? []) as Array<Record<string, any>>;
+    const plans = (check(plansRes, "plans") ?? []) as Array<Record<string, any>>;
+    const events = (check(evRes, "events") ?? []) as Array<Record<string, any>>;
+    const price = new Map(plans.map((p) => [`${p.plan}:${p.interval}`, Number(p.price_cents)]));
+    const counts: Record<string, number> = { trialing: 0, active: 0, cancelled_in_period: 0, read_only: 0, closed: 0, past_due: 0 };
+    const byPlan: Record<string, number> = { family: 0, solo: 0 };
+    let mrr = 0, renewals30 = 0, cancelScheduled = 0;
+    for (const s of subs) {
+      const e = evaluateSubscription(s, now, months);
+      counts[e.state] = (counts[e.state] ?? 0) + 1;
+      if (e.pastDue) counts.past_due += 1;
+      if (e.state === "active" || e.state === "cancelled_in_period") {
+        byPlan[s.plan] = (byPlan[s.plan] ?? 0) + 1;
+        const cents = price.get(`${s.plan}:${s.interval}`) ?? 0;
+        if (e.state === "active") mrr += s.interval === "year" ? cents / 12 : cents;
+      }
+      if (e.state === "trialing") byPlan[s.plan] = (byPlan[s.plan] ?? 0) + 1;
+      if (e.state === "cancelled_in_period") cancelScheduled += 1;
+      if ((e.state === "active" || e.state === "trialing") && !s.cancel_at_period_end && s.current_period_end) {
+        const t = new Date(s.current_period_end).getTime();
+        if (t > now && t <= now + 30 * 86400000) renewals30 += 1;
+      }
+    }
+    // Revenue per month from the provider event log (purchases and renewals with an amount).
+    const revenue: Record<string, number> = {};
+    for (let i = 11; i >= 0; i--) { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); revenue[d.toISOString().slice(0, 7)] = 0; }
+    let cancelled30 = 0;
+    for (const ev of events) {
+      const key = String(ev.created_at).slice(0, 7);
+      if (["INITIAL_PURCHASE", "RENEWAL", "PRODUCT_CHANGE", "NON_RENEWING_PURCHASE"].includes(ev.event_type) && ev.amount_cents > 0 && key in revenue) revenue[key] += Number(ev.amount_cents);
+      if (ev.event_type === "CANCELLATION" && new Date(ev.created_at).getTime() >= now - 30 * 86400000) cancelled30 += 1;
+    }
+    return ok({
+      enforce: settings.enforce === true,
+      counts, by_plan: byPlan, total: subs.length,
+      mrr_cents: Math.round(mrr), renewals_next_30_days: renewals30, cancel_scheduled: cancelScheduled, cancelled_last_30_days: cancelled30,
+      revenue_per_month: Object.entries(revenue).map(([month, cents]) => ({ month, cents })),
+      plans,
+    });
+  },
+
+  /** Every subscription with its payer, filterable by state. */
+  async "list-subscriptions"(req, body) {
+    await requireAdmin(req);
+    const settings = await billingSettings();
+    const months = Number(settings.read_only_months) || 12;
+    const page = intIn(body.page, 1, 10_000, 1);
+    const size = intIn(body.page_size, 5, MAX_PAGE_SIZE, 20);
+    const now = Date.now();
+    const subs = (check(await db().from("subscriptions").select("*").order("created_at", { ascending: false }).limit(5000), "subscriptions") ?? []) as Array<Record<string, any>>;
+    let rows = subs.map((s) => ({ s, e: evaluateSubscription(s, now, months) }));
+    const f = typeof body.state === "string" ? body.state : "all";
+    if (f === "past_due") rows = rows.filter((r) => r.e.pastDue);
+    else if (f !== "all") rows = rows.filter((r) => r.e.state === f);
+    const total = rows.length;
+    const slice = rows.slice((page - 1) * size, page * size);
+    const ids = [...new Set(slice.map((r) => r.s.payer_user_id))];
+    const people = new Map<string, { name: string; email: string }>();
+    if (ids.length) for (const p of (check(await db().from("profiles").select("id, name, email").in("id", ids), "payers") ?? []) as Array<Record<string, any>>) people.set(p.id, { name: p.name, email: p.email });
+    return ok({
+      total, page, page_size: size,
+      subscriptions: slice.map(({ s, e }) => ({
+        id: s.id, user_id: s.payer_user_id, name: people.get(s.payer_user_id)?.name ?? "", email: people.get(s.payer_user_id)?.email ?? "",
+        plan: s.plan, interval: s.interval, state: e.state, past_due: e.pastDue, source: s.source, cancel_at_period_end: !!s.cancel_at_period_end,
+        trial_ends_at: s.trial_ends_at, current_period_end: s.current_period_end, read_only_until: e.state === "read_only" ? e.readOnlyUntil : null, created_at: s.created_at,
+      })),
     });
   },
 

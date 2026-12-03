@@ -25,6 +25,10 @@ export type ErrorCode =
   | "CHILD_LIMIT"
   | "RATE_LIMITED"
   | "GONE"
+  | "SUBSCRIPTION_REQUIRED"
+  | "READ_ONLY"
+  | "FAMILY_PLAN_REQUIRED"
+  | "ALREADY_SUBSCRIBED"
   | "SERVER";
 
 const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
@@ -102,6 +106,8 @@ export function serveActions(
       const handler = Object.prototype.hasOwnProperty.call(handlers, action) ? handlers[action] : undefined;
       if (!handler) return fail(400, "VALIDATION", `Unknown action "${action}"`);
       const isEn = String(body.lang ?? "").toLowerCase().startsWith("en");
+      // Subscription gate (a dynamic import avoids a circular import with entitlement.ts).
+      await (await import("./gate.ts")).gate(name, action, req);
       return await handler(req, body, { action, isEn });
     } catch (e) {
       if (e instanceof HttpError) return fail(e.status, e.code, e.message);

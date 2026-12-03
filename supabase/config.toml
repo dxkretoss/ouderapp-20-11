@@ -99,3 +99,18 @@ verify_jwt = false
 
 [functions.handover-reminders]
 verify_jwt = false
+
+[functions.billing-status]
+verify_jwt = false
+
+[functions.billing-checkout]
+verify_jwt = false
+
+[functions.billing-portal]
+verify_jwt = false
+
+[functions.revenuecat-webhook]
+verify_jwt = false
+
+[functions.billing-manage]
+verify_jwt = false

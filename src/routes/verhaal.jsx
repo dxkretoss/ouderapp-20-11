@@ -10,6 +10,7 @@ import { AppIcon } from "@/components/AppIcon";
 import { CoPrivacy } from "@/components/CoPrivacy";
 import { HulpKaart } from "@/components/Onveilig";
 import { Button } from "@/components/ui/button";
+import { useBilling } from "@/lib/billing-store";
 import { useVakanties } from "@/lib/vakantie-store";
 import { useTaken, taakWieTekst } from "@/lib/taken-store";
 import { praatVerhaal } from "@/lib/verhaal.functions";
@@ -38,7 +39,24 @@ export const Route = createFileRoute("/verhaal")({
 });
 const modusItem = (id) => ({ id, get titel() { return i18n.t(`routes.verhaal.modus.${id}.titel`); }, get tekst() { return i18n.t(`routes.verhaal.modus.${id}.tekst`); } });
 const modi = [modusItem("praten"), modusItem("overzicht"), modusItem("doen")];
+/** Co is onderdeel van een abonnement: zonder plan (of na afloop) een uitleg met de knop naar de plannen. */
 function Verhaal() {
+    const { t } = useTranslation();
+    const b = useBilling();
+    if (b.toegang?.enforced && !b.toegang.canUseAi) {
+        return (<AppShell>
+        <PageHeader titel="Co" terug="/"/>
+        <div className="mt-6 flex flex-col items-center rounded-[24px] border border-[#B9CBB3] bg-gradient-to-br from-[#EEF3E8] to-[#DCE6D2] px-6 py-9 text-center text-[#2F4A3A]">
+          <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-brand text-xl font-black text-primary-foreground">Co</span>
+          <p className="mt-4 text-xl font-black">{t("routes.abonnement.billing.co.titel")}</p>
+          <p className="mt-2 max-w-[30ch] text-[14.5px] leading-snug text-[#3F5747]">{t("routes.abonnement.billing.co.tekst")}</p>
+          <Link to="/abonnement" className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand px-5 text-[15px] font-black text-primary-foreground">{t("routes.abonnement.billing.banner.kies")}</Link>
+        </div>
+      </AppShell>);
+    }
+    return <VerhaalBinnen />;
+}
+function VerhaalBinnen() {
     const { t } = useTranslation();
     // De GEZIN-regel (naam + namen/leeftijden van de kinderen) bouwt de server zelf uit de sessie (co-assistant).
     const { moment: momentId } = Route.useSearch();

@@ -2072,6 +2072,141 @@
         "tip": "Tip: exporteer eerst je dossier als je iets wilt bewaren.",
         "exporteren": "Eerst dossier exporteren",
         "aanvragen": "Verwijdering aanvragen"
+      },
+      "billing": {
+        "laden": "Even kijken naar je abonnement…",
+        "titelKies": "Kies je abonnement",
+        "introKies": "De eerste {{dagen}} dagen zijn gratis, met alles erbij. Zeg je binnen die tijd op, dan betaal je niets.",
+        "introTerug": "Met een abonnement kun je de app weer gebruiken.",
+        "geenOuder": "Is je gezin al gedekt? Dan hoef je zelf niets te kiezen: de andere ouder kan het Gezin-abonnement betalen.",
+        "interval": {
+          "month": "Per maand",
+          "year": "Per jaar"
+        },
+        "plan": {
+          "family": {
+            "naam": "Gezin",
+            "tekst": "Eén ouder betaalt. De andere ouder en de kring gebruiken de app gratis."
+          },
+          "solo": {
+            "naam": "Solo",
+            "tekst": "Voor een ouder die de app alleen gebruikt. Gedeelde berichten, afspraken en voorstellen horen bij Gezin."
+          }
+        },
+        "prijsMaand": "{{prijs}} per maand",
+        "prijsJaar": "{{prijs}} per jaar ({{maand}} per maand)",
+        "voordeligst": "Voordeligst",
+        "start": "Start {{dagen}} dagen gratis",
+        "doorgaan": "Doorgaan naar betalen",
+        "bezig": "Een moment…",
+        "daarna": "Daarna {{prijs}} per {{periode}}. Opzeggen kan altijd.",
+        "periode": {
+          "month": "maand",
+          "year": "jaar"
+        },
+        "belasting": "Belasting (btw) wordt apart getoond bij het afrekenen, als die geldt.",
+        "fout": "Het afrekenen kon niet starten. Probeer het zo opnieuw.",
+        "bevestigen": {
+          "titel": "We bevestigen je betaling…",
+          "tekst": "Dit duurt meestal een paar seconden.",
+          "mislukt": "Het duurt langer dan verwacht. Er is niets verloren: ververs de pagina over een minuut.",
+          "nietSluiten": "Houd deze pagina open."
+        },
+        "geannuleerd": "Je hebt het afrekenen niet afgerond. Er is niets afgeschreven.",
+        "status": {
+          "trialing": "Gratis proefperiode",
+          "active": "Actief",
+          "cancelled_in_period": "Opgezegd",
+          "read_only": "Alleen lezen"
+        },
+        "trialTot": "Gratis tot {{datum}}. Daarna wordt het abonnement automatisch afgeschreven.",
+        "verlengt": "Verlengt op {{datum}}.",
+        "eindigt": "Eindigt op {{datum}}. Tot dan kun je alles gebruiken.",
+        "gedekt": "Jullie gezin is gedekt door een Gezin-abonnement. Je hoeft niets te doen.",
+        "beheren": "Beheren of opzeggen",
+        "beherenUitleg": "Je gaat naar een beveiligde pagina om te wisselen van abonnement, je betaalmethode aan te passen of op te zeggen. Bij een upgrade betaal je alleen het verschil.",
+        "readOnlyEnded": "Je abonnement is afgelopen. Je kunt je gegevens tot {{datum}} nog lezen en downloaden. Toevoegen kan niet en Co staat uit.",
+        "readOnlySolo": "Jullie gezin gebruikt een Solo-abonnement. Je kunt inloggen en de activiteit bekijken, maar niets aanpassen. Neem zelf een abonnement, of vraag de betalende ouder om over te stappen op Gezin.",
+        "gesloten": "De periode van alleen lezen is voorbij. Neem een abonnement om opnieuw te beginnen, of download eerst je gegevens.",
+        "overnemen": {
+          "titel": "Neem het abonnement over",
+          "tekst": "De betalende ouder heeft opgezegd. Jullie gezin houdt toegang tot {{datum}}. Neem het abonnement over om zonder onderbreking door te gaan."
+        },
+        "voorwaarden": "Voorwaarden",
+        "exporteren": "Gegevens exporteren",
+        "banner": {
+          "trial_one": "Gratis proefperiode: nog {{count}} dag",
+          "trial_other": "Gratis proefperiode: nog {{count}} dagen",
+          "cancel_scheduled": "Je abonnement eindigt op {{datum}}.",
+          "partner_cancelled": "De betalende ouder heeft opgezegd. Jullie hebben toegang tot {{datum}}. Neem het abonnement over om door te gaan.",
+          "solo_coparent": "Je kunt alleen lezen: jullie gezin gebruikt een Solo-abonnement.",
+          "read_only": "Alleen lezen tot {{datum}}.",
+          "deletion_soon": "Je gegevens worden op {{datum}} verwijderd. Neem een abonnement of download ze eerst.",
+          "payment_issue": "De laatste betaling is mislukt. Controleer je betaalmethode.",
+          "bekijk": "Bekijk",
+          "geen_plan": "Kijk gerust rond. Je kunt nu je kind toevoegen; agenda, kosten, berichten en Co ontgrendel je met een abonnement.",
+          "geen_plan_titel": "Ontgrendel de hele app",
+          "kies": "Kies een abonnement"
+        },
+        "instellingen": {
+          "titel": "Abonnement",
+          "uitleg": "Je plan, proefperiode en betaling"
+        },
+        "besparing": "Bespaar {{procent}}%",
+        "perMaand": "/ maand",
+        "perJaar": "/ jaar",
+        "maandelijks": "{{prijs}} per maand, jaarlijks betaald",
+        "proefBadge": "{{dagen}} dagen gratis",
+        "veilig": "Veilig betalen met Stripe. Opzeggen kan altijd.",
+        "features": {
+          "family": [
+            "Beide ouders met één abonnement",
+            "Berichten, afspraken en voorstellen",
+            "Co, je AI-hulp, inbegrepen",
+            "Kringleden doen gratis mee"
+          ],
+          "solo": [
+            "Agenda, kosten en gegevens van je kind",
+            "Co, je AI-hulp, inbegrepen",
+            "Gedeelde berichten horen bij Gezin"
+          ]
+        },
+        "overslaan": "Nu niet, ik voeg alleen mijn kind toe",
+        "overslaanUitleg": "Zonder abonnement kun je alleen je kind toevoegen. Agenda, kosten, taken, documenten, de andere ouder uitnodigen en Co ontgrendel je met een abonnement.",
+        "nodig": "Ontgrendel de rest van de app",
+        "nodigTekst": "Dit onderdeel vraagt een abonnement. Zonder abonnement kun je alleen je kind toevoegen.",
+        "gezinNodig": "Gedeelde berichten, afspraken en voorstellen horen bij het Gezin-abonnement.",
+        "upgrade": "Upgraden naar Gezin",
+        "upgradeUitleg": "Je betaalt alleen het verschil voor de rest van deze periode.",
+        "terugNaarPlannen": "Terug naar de plannen",
+        "co": {
+          "titel": "Co hoort bij een abonnement",
+          "tekst": "Kies een abonnement om met Co te praten, je AI-hulp bij lastige momenten en berichten."
+        },
+        "beheer": {
+          "betaalmethode": "Betaalmethode",
+          "geenKaart": "Geen kaart opgeslagen",
+          "kaartWijzigen": "Kaart wijzigen",
+          "kaartOpslaan": "Kaart opslaan",
+          "kaartGewijzigd": "Je kaart is bijgewerkt.",
+          "planWijzigen": "Plan wijzigen",
+          "verschil": "Upgraden: je betaalt alleen het verschil voor de rest van deze periode. Tijdens de gratis proef wordt niets afgeschreven.",
+          "planGewijzigd": "Je plan is gewijzigd.",
+          "opzeggen": "Abonnement opzeggen",
+          "zekerTitel": "Je abonnement opzeggen?",
+          "zekerTekst": "Je houdt volledige toegang tot {{datum}}. Daarna is de app alleen-lezen en wordt er niets meer afgeschreven.",
+          "behouden": "Behouden",
+          "opzeggenBevestig": "Ja, opzeggen",
+          "opgezegd": "Opgezegd. Je houdt toegang tot {{datum}}.",
+          "loopt": "Je abonnement eindigt op {{datum}}. Tot dan kun je van gedachten veranderen.",
+          "hervatten": "Abonnement hervatten",
+          "hervat": "Welkom terug. Je abonnement loopt door.",
+          "upgradeHint": "Gebruik hierboven Plan wijzigen om te upgraden naar Gezin.",
+          "planKort": "Wissel tussen Gezin en Solo, per maand of per jaar"
+        },
+        "jouwPlan": "Jouw plan",
+        "proefDagenOver_one": "Nog {{count}} dag gratis proberen",
+        "proefDagenOver_other": "Nog {{count}} dagen gratis proberen"
       }
     },
     "taken": {
@@ -5991,7 +6126,12 @@
         "voorWie": "Voor welk kind",
         "andereBevestigt": "De andere ouder krijgt de vraag of de verdeling klopt.",
         "vastgezet": "Deze verdeling is bevestigd of wacht op antwoord van de andere ouder. Een wijziging stel je voor in de agenda.",
-        "uitlegSamen": "Stel de verdeling en het wisselmoment in. De andere ouder ziet dit ook. Verandert er later iets? Dan doe je een voorstel."
+        "uitlegSamen": "Stel de verdeling en het wisselmoment in. De andere ouder ziet dit ook. Verandert er later iets? Dan doe je een voorstel.",
+        "verwijderKnop": "Verdeling verwijderen",
+        "verwijderVraag": "De vaste verdeling verwijderen? Je kunt altijd een nieuwe instellen.",
+        "verwijderVraagSamen": "De andere ouder moet bevestigen voordat de verdeling wordt verwijderd. Verzoek versturen?",
+        "verwijderVraagKnopSamen": "Vraag om te verwijderen",
+        "verwijderWacht": "Wacht op bevestiging van de andere ouder om te verwijderen."
       },
       "profielOpenen": "Profiel van {{naam}} openen",
       "weeklijn": "Weeklijn van deze week volgens jullie verdeling",
@@ -6059,7 +6199,13 @@
         "kloptNiet": "Klopt niet",
         "klopt": "Klopt",
         "kloptNietTitel": "De verdeling voor {{naam}} klopt niet volgens de andere ouder",
-        "aanpassen": "Verdeling aanpassen"
+        "aanpassen": "Verdeling aanpassen",
+        "wegTitel": "De verdeling voor {{naam}} verwijderen?",
+        "wegUitleg": "De andere ouder wil de vaste verdeling verwijderen. Ze blijft staan tot jij akkoord gaat.",
+        "wegBehouden": "Behouden",
+        "wegAkkoord": "Akkoord, verwijderen",
+        "wegWacht": "Wacht tot de andere ouder akkoord gaat met het verwijderen van de verdeling voor {{naam}}.",
+        "wegIntrekken": "Verzoek intrekken"
       }
     },
     "IkBenLater": {
@@ -11201,7 +11347,10 @@
         "NOT_CONFIGURED": "De app is nog niet met de server verbonden.",
         "GONE": "Deze functie bestaat niet meer. Ververs de app.",
         "MIXED_CHILDREN": "Deze kinderen deel je met verschillende ouders. Maak het apart aan per kind of per andere ouder.",
-        "NOT_OPEN": "Dit verzoek is niet meer open."
+        "NOT_OPEN": "Dit verzoek is niet meer open.",
+        "SUBSCRIPTION_REQUIRED": "Kies eerst een abonnement om dit te doen. Zonder abonnement kun je alleen een kind toevoegen.",
+        "READ_ONLY": "Je account is alleen-lezen. Kies een abonnement om weer te kunnen wijzigen.",
+        "FAMILY_PLAN_REQUIRED": "Gedeelde berichten, afspraken en voorstellen horen bij het Gezin-abonnement."
       }
     },
     "overdrachtStore": {
@@ -11614,6 +11763,18 @@
       "uitnodigingGeaccepteerd": {
         "titel": "Uitnodiging geaccepteerd",
         "uitleg": "{{naam}} heeft je uitnodiging geaccepteerd. Jullie zijn nu verbonden."
+      },
+      "regelingVerwijderen": {
+        "titel": "Vaste verdeling verwijderen?",
+        "uitleg": "De andere ouder wil de vaste verdeling voor {{kind}} verwijderen. Ze blijft staan tot jij akkoord gaat."
+      },
+      "regelingVerwijderd": {
+        "titel": "Vaste verdeling verwijderd",
+        "uitleg": "De andere ouder ging akkoord: de vaste verdeling voor {{kind}} is verwijderd."
+      },
+      "regelingBehouden": {
+        "titel": "Vaste verdeling blijft",
+        "uitleg": "De andere ouder wil de vaste verdeling voor {{kind}} behouden."
       }
     }
   },

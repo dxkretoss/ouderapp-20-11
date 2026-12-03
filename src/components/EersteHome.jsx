@@ -153,8 +153,20 @@ function RegelingSheet({ open, onClose, kindNaam, kindId: beginKind }) {
     const [dagen, setDagen] = useState([]);
     const [tijd, setTijd] = useState("14:30");
     const [plek, setPlek] = useState("");
-    useEffect(() => { if (open)
-        setVoor(beginKind ?? "alle"); }, [open, beginKind]);
+    const [weg, setWeg] = useState(false);
+    const [wegBezig, setWegBezig] = useState(false);
+    const verwijder = async () => {
+        setWegBezig(true);
+        const r = await start.verwijderRegeling(voor === "alle" ? undefined : voor);
+        setWegBezig(false);
+        setWeg(false);
+        if (r)
+            onClose();
+    };
+    useEffect(() => { if (open) {
+        setVoor(beginKind ?? "alle");
+        setWeg(false);
+    } }, [open, beginKind]);
     useEffect(() => {
         if (!open)
             return;
@@ -234,6 +246,16 @@ function RegelingSheet({ open, onClose, kindNaam, kindId: beginKind }) {
                 {gekozen.some((k) => k.samen) ? <p className="-mt-2 text-center text-xs text-ink-soft">{t("components.EersteHome.regeling.andereBevestigt")}</p> : null}
               </>}
               <button onClick={() => setStap("patroon")} className="-mt-1 min-h-11 w-full text-center text-sm font-semibold text-brand">{t("components.EersteHome.regeling.anderPatroon")}</button>
+              {geldigeRegeling(huidig) ? (<div className="border-t border-black/5 pt-3">
+                  {gekozen.some((k) => k.regelingStatus?.verwijdering?.doorMij) ? <p role="status" className="text-center text-sm text-ink-soft">{t("components.EersteHome.regeling.verwijderWacht")}</p>
+                    : weg ? (<div className="space-y-2">
+                        <p className="text-sm">{t(gekozen.some((k) => k.samen) ? "components.EersteHome.regeling.verwijderVraagSamen" : "components.EersteHome.regeling.verwijderVraag")}</p>
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => setWeg(false)} className="min-h-11 flex-1 rounded-full border border-border bg-card px-3 text-sm font-semibold">{t("common.annuleren")}</button>
+                          <button type="button" disabled={wegBezig} onClick={verwijder} className="min-h-11 flex-1 rounded-full bg-[#B4513A] px-3 text-sm font-semibold text-white disabled:opacity-40">{t(gekozen.some((k) => k.samen) ? "components.EersteHome.regeling.verwijderVraagKnopSamen" : "components.EersteHome.regeling.verwijderKnop")}</button>
+                        </div>
+                      </div>) : (<button type="button" onClick={() => setWeg(true)} className="min-h-11 w-full text-center text-sm font-semibold text-[#B4513A]">{t("components.EersteHome.regeling.verwijderKnop")}</button>)}
+                </div>) : null}
             </div>
           </>)}
       </SheetContent>
@@ -408,7 +430,9 @@ function RegelingBevestigen() {
     const kinderen = st.kinderen.filter((k) => k.samen && k.regelingStatus && geldigeRegeling(k.regeling));
     const vragen = kinderen.filter((k) => !k.regelingStatus.doorMij && k.regelingStatus.status === "open");
     const nietGoed = kinderen.filter((k) => k.regelingStatus.doorMij && k.regelingStatus.status === "klopt_niet");
-    if (!vragen.length && !nietGoed.length && !aanpassen)
+    const wegVragen = st.kinderen.filter((k) => k.samen && k.regelingStatus?.verwijdering && !k.regelingStatus.verwijdering.doorMij);
+    const wegWacht = st.kinderen.filter((k) => k.samen && k.regelingStatus?.verwijdering?.doorMij);
+    if (!vragen.length && !nietGoed.length && !aanpassen && !wegVragen.length && !wegWacht.length)
         return null;
     const antwoord = async (k, klopt) => {
         setBezig(true);
@@ -435,6 +459,18 @@ function RegelingBevestigen() {
               <button type="button" disabled={bezig} onClick={() => { setAnders(k.id); setTekst(""); }} className="min-h-11 flex-1 rounded-full border border-border bg-card px-3 text-sm font-semibold">{t("components.EersteHome.bevestigen.kloptNiet")}</button>
               <button type="button" disabled={bezig} onClick={() => antwoord(k, true)} className="min-h-11 flex-1 rounded-full bg-brand px-3 text-sm font-semibold text-primary-foreground">{t("components.EersteHome.bevestigen.klopt")}</button>
             </div>)}
+        </section>))}
+      {wegVragen.map((k) => (<section key={`weg-${k.id}`} className={kaart} aria-label={t("components.EersteHome.bevestigen.wegTitel", { naam: k.naam })}>
+          <p className="font-display text-base font-bold">{t("components.EersteHome.bevestigen.wegTitel", { naam: k.naam })}</p>
+          <p className="mt-0.5 text-sm text-ink-soft">{t("components.EersteHome.bevestigen.wegUitleg")}</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" disabled={bezig} onClick={async () => { setBezig(true); await start.beantwoordVerwijdering(k.id, false); setBezig(false); }} className="min-h-11 flex-1 rounded-full border border-border bg-card px-3 text-sm font-semibold">{t("components.EersteHome.bevestigen.wegBehouden")}</button>
+            <button type="button" disabled={bezig} onClick={async () => { setBezig(true); await start.beantwoordVerwijdering(k.id, true); setBezig(false); }} className="min-h-11 flex-1 rounded-full bg-brand px-3 text-sm font-semibold text-primary-foreground">{t("components.EersteHome.bevestigen.wegAkkoord")}</button>
+          </div>
+        </section>))}
+      {wegWacht.map((k) => (<section key={`wacht-${k.id}`} className={kaart}>
+          <p className="text-sm">{t("components.EersteHome.bevestigen.wegWacht", { naam: k.naam })}</p>
+          <button type="button" disabled={bezig} onClick={async () => { setBezig(true); await start.trekVerwijderingIn(k.id); setBezig(false); }} className="mt-2 min-h-11 w-full text-center text-sm font-semibold text-brand">{t("components.EersteHome.bevestigen.wegIntrekken")}</button>
         </section>))}
       {nietGoed.map((k) => (<section key={k.id} className={kaart}>
           <p className="font-display text-base font-bold">{t("components.EersteHome.bevestigen.kloptNietTitel", { naam: k.naam })}</p>

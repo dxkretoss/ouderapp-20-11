@@ -369,6 +369,75 @@ Deno.serve(serveActions("manage-children", {
   },
 
   /**
+   * Remove the fixed schedule. Alone (no linked parent): removed right away. With a linked parent it is NOT removed
+   * directly: the schedule stays and gets a pending removal request that the other parent must confirm.
+   */
+  async "clear-schedule"(req, body) {
+    const me = await requireUser(req);
+    const ids = await targetChildIds(me.id, body.child_id);
+    const now = new Date().toISOString();
+    let asked = false;
+    for (const id of ids) {
+      const row = check(await db().from("children").select("care_schedule").eq("id", id).single(), "load schedule") as { care_schedule: string | null };
+      const cs = parseJsonText(row.care_schedule);
+      if (!isPlainObject(cs)) continue;
+      const others = await otherParents(id, me.id);
+      if (!others.length || cs.later) {
+        check(await db().from("children").update({ care_schedule: null }).eq("id", id), "clear schedule");
+        continue;
+      }
+      asked = true;
+      check(await db().from("children").update({ care_schedule: JSON.stringify({ ...cs, verwijdering: { status: "open", door: me.id, gevraagd: now } }) }).eq("id", id), "request schedule removal");
+      const auditId = await logAudit({ actorId: me.id, section: "schema", entityId: id, label: "Vaste verdeling", action: "UPDATED", childIds: [id], familyIds: [me.id, others[0]] });
+      await notify({
+        to: others, actorId: me.id, type: "care", category: "actie", key: "regelingVerwijderen",
+        params: { kind: await childName(id) }, link: "/", entityType: "care_schedule", entityId: id, childIds: [id], auditId,
+      });
+    }
+    return ok({ child_ids: ids, asked });
+  },
+
+  /** The OTHER parent answers a removal request: akkoord = true removes the schedule, false keeps it. */
+  async "respond-clear-schedule"(req, body) {
+    const me = await requireUser(req);
+    const childId = requireUuid(body.child_id, "child_id");
+    await assertChildAccess(me.id, childId);
+    if (typeof body.akkoord !== "boolean") throw err.validation("akkoord must be true or false");
+    const row = check(await db().from("children").select("care_schedule").eq("id", childId).single(), "load schedule") as { care_schedule: string | null };
+    const cs = parseJsonText(row.care_schedule);
+    const req0 = isPlainObject(cs) && isPlainObject(cs.verwijdering) ? cs.verwijdering as Record<string, unknown> : null;
+    if (!req0 || req0.status !== "open") throw err.validation("Nothing to confirm");
+    if (req0.door === me.id) throw err.forbidden("Only the other parent can answer");
+    if (!(await otherParents(childId, me.id)).includes(String(req0.door))) throw err.validation("Nothing to confirm");
+    if (body.akkoord) {
+      check(await db().from("children").update({ care_schedule: null }).eq("id", childId), "clear schedule");
+    } else {
+      const { verwijdering: _v, ...keep } = cs as Record<string, unknown>;
+      check(await db().from("children").update({ care_schedule: JSON.stringify(keep) }).eq("id", childId), "keep schedule");
+    }
+    const auditId = await logAudit({ actorId: me.id, section: "schema", entityId: childId, label: "Vaste verdeling", action: body.akkoord ? "ACCEPTED" : "DECLINED", childIds: [childId], familyIds: [me.id, String(req0.door)] });
+    await notify({
+      to: String(req0.door), actorId: me.id, type: "care", category: "info",
+      key: body.akkoord ? "regelingVerwijderd" : "regelingBehouden", params: { kind: await childName(childId) },
+      link: "/", entityType: "care_schedule", entityId: childId, childIds: [childId], auditId,
+    });
+    return ok({ child: await childOrThrow(me.id, childId) });
+  },
+
+  /** The requester takes the removal request back. */
+  async "withdraw-clear-schedule"(req, body) {
+    const me = await requireUser(req);
+    const childId = requireUuid(body.child_id, "child_id");
+    await assertChildAccess(me.id, childId);
+    const row = check(await db().from("children").select("care_schedule").eq("id", childId).single(), "load schedule") as { care_schedule: string | null };
+    const cs = parseJsonText(row.care_schedule);
+    if (!isPlainObject(cs) || !isPlainObject(cs.verwijdering) || cs.verwijdering.door !== me.id) throw err.validation("Nothing to withdraw");
+    const { verwijdering: _v, ...keep } = cs as Record<string, unknown>;
+    check(await db().from("children").update({ care_schedule: JSON.stringify(keep) }).eq("id", childId), "withdraw removal");
+    return ok({ child: await childOrThrow(me.id, childId) });
+  },
+
+  /**
    * Self-reported custody (display only, never grants or removes access). Optional detail:
    * holder "me" | "other" (who has sole custody, for "een-ouder"), detail "voogd" | "anders",
    * deviations (a list of agreed deviations), afwijkend (the parents have a deviating arrangement),
